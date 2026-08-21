@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Application Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1B1F;
+    --paper:#FAF6EF;
+    --paper-dim:#F1EAD9;
+    --slate:#6B7280;
+    --line:#DDD3BC;
+    --signal:#2F6F4E;
+    --signal-bg:#E4EFE6;
+    --amber:#A9752B;
+    --amber-bg:#F3E7CF;
+    --rust:#9C3D28;
+    --rust-bg:#F1DFD6;
+    --blue:#3A5A7A;
+    --blue-bg:#E1E9F0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;}
+  .app{display:flex;min-height:100vh;}
+  ::selection{background:var(--signal-bg);}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:320px;flex-shrink:0;background:var(--paper-dim);
+    border-right:1px solid var(--line);
+    display:flex;flex-direction:column;
+    height:100vh;position:sticky;top:0;
+  }
+  .brand{
+    padding:22px 20px 16px;border-bottom:1px solid var(--line);
+  }
+  .brand-mark{
+    font-family:'Fraunces',serif;font-size:20px;font-weight:600;letter-spacing:-0.01em;
+  }
+  .brand-sub{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--slate);margin-top:4px;
+  }
+  .profile-block{padding:16px 20px;border-bottom:1px solid var(--line);}
+  .profile-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--slate);margin-bottom:8px;}
+  .profile-status{font-size:13px;line-height:1.5;color:var(--ink);}
+  .profile-status.empty{color:var(--slate);font-style:italic;}
+  .btn-link{
+    background:none;border:none;font-family:'IBM Plex Sans';font-size:12.5px;color:var(--signal);
+    cursor:pointer;padding:0;margin-top:8px;text-decoration:underline;text-underline-offset:2px;
+  }
+  .job-list{flex:1;overflow-y:auto;padding:12px 12px 12px;}
+  .job-list-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 8px 10px;
+  }
+  .job-list-title{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--slate);}
+  .add-btn{
+    background:var(--ink);color:var(--paper);border:none;border-radius:3px;
+    width:24px;height:24px;font-size:16px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .add-btn:hover{background:var(--signal);}
+  .job-card{
+    background:var(--paper);border:1px solid var(--line);border-radius:4px;
+    padding:12px 12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s;
+    position:relative;
+  }
+  .job-card:hover{border-color:var(--ink);}
+  .job-card.active{border-color:var(--ink);border-width:1.5px;box-shadow:2px 2px 0 var(--line);}
+  .job-card-title{font-weight:600;font-size:13.5px;margin-bottom:2px;}
+  .job-card-company{font-size:12px;color:var(--slate);margin-bottom:8px;}
+  .stamp{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;
+    letter-spacing:0.08em;text-transform:uppercase;padding:2px 7px;border-radius:2px;
+    border:1px solid currentColor;font-weight:600;
+  }
+  .stamp.saved{color:var(--blue);background:var(--blue-bg);}
+  .stamp.applied{color:var(--signal);background:var(--signal-bg);}
+  .stamp.interview{color:var(--amber);background:var(--amber-bg);}
+  .stamp.rejected{color:var(--rust);background:var(--rust-bg);}
+  .empty-list{padding:24px 10px;text-align:center;color:var(--slate);font-size:12.5px;line-height:1.6;}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;padding:32px 44px;max-width:920px;}
+  .main-empty{
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+    height:70vh;max-width:480px;
+  }
+  .main-empty h1{font-family:'Fraunces',serif;font-size:32px;font-weight:600;margin:0 0 10px;}
+  .main-empty p{color:var(--slate);font-size:14.5px;line-height:1.6;margin:0 0 20px;}
+
+  .btn-primary{
+    background:var(--ink);color:var(--paper);border:none;border-radius:4px;
+    padding:10px 18px;font-family:'IBM Plex Sans';font-size:13.5px;font-weight:500;cursor:pointer;
+  }
+  .btn-primary:hover{background:var(--signal);}
+  .btn-primary:disabled{opacity:0.45;cursor:default;}
+  .btn-secondary{
+    background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-radius:4px;
+    padding:9px 16px;font-family:'IBM Plex Sans';font-size:13px;font-weight:500;cursor:pointer;
+  }
+  .btn-secondary:hover{background:var(--paper-dim);}
+
+  .job-header{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:20px;
+  }
+  .job-header h1{font-family:'Fraunces',serif;font-size:26px;font-weight:600;margin:0 0 4px;}
+  .job-header .co{color:var(--slate);font-size:14.5px;}
+  .status-select{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;
+    border:1px solid var(--ink);border-radius:3px;padding:6px 10px;background:var(--paper);cursor:pointer;
+  }
+
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:22px;}
+  .tab{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:0.05em;text-transform:uppercase;
+    padding:10px 16px;cursor:pointer;color:var(--slate);border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  .tab.active{color:var(--ink);border-bottom-color:var(--ink);font-weight:600;}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  textarea{
+    width:100%;font-family:'IBM Plex Sans';font-size:13.5px;line-height:1.6;
+    border:1px solid var(--line);border-radius:4px;padding:12px;resize:vertical;background:var(--paper);color:var(--ink);
+  }
+  input[type=text]{
+    width:100%;font-family:'IBM Plex Sans';font-size:13.5px;
+    border:1px solid var(--line);border-radius:4px;padding:9px 11px;background:var(--paper);color:var(--ink);
+  }
+  label.field-label{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--slate);margin-bottom:6px;margin-top:16px;
+  }
+  label.field-label:first-child{margin-top:0;}
+
+  .match-dial{
+    display:flex;align-items:center;gap:24px;padding:20px;border:1px solid var(--line);border-radius:6px;
+    margin-bottom:20px;background:var(--paper-dim);
+  }
+  .dial-num{font-family:'Fraunces',serif;font-size:44px;font-weight:600;line-height:1;}
+  .dial-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--slate);margin-top:4px;}
+  .match-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+  .match-col h4{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;margin:0 0 8px;}
+  .match-col.strengths h4{color:var(--signal);}
+  .match-col.gaps h4{color:var(--rust);}
+  .match-col ul{margin:0;padding-left:16px;font-size:13px;line-height:1.7;}
+
+  .output-box{
+    border:1px solid var(--line);border-radius:6px;padding:18px 20px;background:var(--paper-dim);
+    font-size:13.5px;line-height:1.7;white-space:pre-wrap;min-height:80px;
+  }
+  .output-actions{display:flex;gap:10px;margin-top:12px;}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:4px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;
+  }
+  .toast.show{opacity:1;}
+  .spinner{
+    display:inline-block;width:13px;height:13px;border:2px solid var(--paper);border-top-color:transparent;
+    border-radius:50%;animation:spin .7s linear infinite;margin-right:7px;vertical-align:-2px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(27,27,31,0.45);display:none;align-items:center;justify-content:center;z-index:40;
+  }
+  .modal-backdrop.show{display:flex;}
+  .modal{
+    background:var(--paper);border-radius:8px;padding:26px 28px;width:520px;max-width:90vw;max-height:85vh;overflow-y:auto;
+    box-shadow:0 12px 40px rgba(0,0,0,0.2);
+  }
+  .modal h2{font-family:'Fraunces',serif;font-size:20px;margin:0 0 16px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+  .link-btn{background:none;border:none;color:var(--slate);cursor:pointer;font-size:13px;text-decoration:underline;text-underline-offset:2px;}
+
+  ::-webkit-scrollbar{width:9px;height:9px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">Command Center</div>
+      <div class="brand-sub">Job applications, tracked & tailored</div>
+    </div>
+    <div class="profile-block">
+      <div class="profile-label">Your Profile</div>
+      <div class="profile-status empty" id="profileStatus">No resume added yet</div>
+      <button class="btn-link" id="editProfileBtn">Add / edit resume</button>
+    </div>
+    <div class="job-list">
+      <div class="job-list-header">
+        <div class="job-list-title">Roles Tracked</div>
+        <button class="add-btn" id="addJobBtn" title="Add a role">+</button>
+      </div>
+      <div id="jobListItems"></div>
+    </div>
+  </div>
+
+  <div class="main" id="mainContent">
+    <div class="main-empty">
+      <h1>Start with your resume.</h1>
+      <p>Add your resume once on the left, then paste in job descriptions from any portal — LinkedIn, Naukri, Indeed, a company site, wherever. You'll get a fit score, plus a tailored resume and cover letter for each one.</p>
+      <button class="btn-primary" id="emptyProfileBtn">Add your resume</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal">
+    <h2>Your resume</h2>
+    <label class="field-label">Paste your resume text (or a summary of your experience, skills, and background)</label>
+    <textarea id="profileInput" rows="14" placeholder="e.g. Priya Sharma — Product Manager, 5 years...&#10;&#10;Paste your full resume text here. The more detail, the better the tailoring."></textarea>
+    <div class="modal-actions">
+      <button class="link-btn" id="cancelProfileBtn">Cancel</button>
+      <button class="btn-primary" id="saveProfileBtn">Save resume</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="jobModal">
+  <div class="modal">
+    <h2>Add a role</h2>
+    <label class="field-label">Job title</label>
+    <input type="text" id="jobTitleInput" placeholder="e.g. Senior Product Manager">
+    <label class="field-label">Company</label>
+    <input type="text" id="jobCompanyInput" placeholder="e.g. Northwind Labs">
+    <label class="field-label">Job posting link (optional)</label>
+    <input type="text" id="jobLinkInput" placeholder="https://...">
+    <label class="field-label">Job description — paste the full text</label>
+    <textarea id="jobJdInput" rows="10" placeholder="Paste the job description here."></textarea>
+    <div class="modal-actions">
+      <button class="link-btn" id="cancelJobBtn">Cancel</button>
+      <button class="btn-primary" id="saveJobBtn">Add role</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = { profile: '', jobs: [], activeJobId: null, activeTab: 'overview' };
+
+function uid(){ return 'job_' + Date.now() + '_' + Math.random().toString(36).slice(2,8); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function esc(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- Storage (browser localStorage — this data stays on this device/browser) ----------
+async function loadState(){
+  try{
+    const p = localStorage.getItem('jcc_profile');
+    if(p) state.profile = JSON.parse(p).text || '';
+  }catch(e){}
+  try{
+    const j = localStorage.getItem('jcc_jobs');
+    if(j) state.jobs = JSON.parse(j) || [];
+  }catch(e){}
+  renderAll();
+}
+async function saveProfile(){
+  try{ localStorage.setItem('jcc_profile', JSON.stringify({text: state.profile})); }
+  catch(e){ showToast('Could not save resume — try again'); }
+}
+async function saveJobs(){
+  try{ localStorage.setItem('jcc_jobs', JSON.stringify(state.jobs)); }
+  catch(e){ showToast('Could not save — try again'); }
+}
+
+// ---------- Claude API (proxied through our own /api/claude serverless function, which holds the API key) ----------
+async function callClaude(prompt, maxTokens){
+  const response = await fetch("/api/claude", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ prompt, max_tokens: maxTokens || 1000 })
+  });
+  if(!response.ok){
+    const errBody = await response.text();
+    throw new Error('API error: ' + errBody);
+  }
+  const data = await response.json();
+  const text = (data.content || []).map(b => b.text || '').join('\n');
+  return text;
+}
+
+// ---------- Rendering ----------
+function renderAll(){
+  renderProfileBlock();
+  renderJobList();
+  renderMain();
+}
+
+function renderProfileBlock(){
+  const el = document.getElementById('profileStatus');
+  if(state.profile && state.profile.trim()){
+    el.classList.remove('empty');
+    el.textContent = state.profile.slice(0,120) + (state.profile.length>120 ? '…' : '');
+  } else {
+    el.classList.add('empty');
+    el.textContent = 'No resume added yet';
+  }
+}
+
+function renderJobList(){
+  const container = document.getElementById('jobListItems');
+  if(state.jobs.length === 0){
+    container.innerHTML = `<div class="empty-list">No roles yet.<br>Tap + to add one.</div>`;
+    return;
+  }
+  const sorted = [...state.jobs].sort((a,b)=>b.createdAt - a.createdAt);
+  container.innerHTML = sorted.map(j => `
+    <div class="job-card ${j.id===state.activeJobId?'active':''}" data-id="${j.id}">
+      <div class="job-card-title">${esc(j.title)||'Untitled role'}</div>
+      <div class="job-card-company">${esc(j.company)||'—'}</div>
+      <span class="stamp ${j.status}">${j.status}</span>
+    </div>
+  `).join('');
+  container.querySelectorAll('.job-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      state.activeJobId = card.getAttribute('data-id');
+      state.activeTab = 'overview';
+      renderAll();
+    });
+  });
+}
+
+function getActiveJob(){
+  return state.jobs.find(j => j.id === state.activeJobId);
+}
+
+function renderMain(){
+  const main = document.getElementById('mainContent');
+  const job = getActiveJob();
+  if(!job){
+    main.innerHTML = `
+      <div class="main-empty">
+        <h1>${state.jobs.length ? 'Pick a role' : 'Start with your resume.'}</h1>
+        <p>${state.jobs.length
+          ? 'Select a role from the left to see its fit score, tailored resume, and cover letter.'
+          : 'Add your resume once on the left, then paste in job descriptions from any portal — LinkedIn, Naukri, Indeed, a company site, wherever. You\'ll get a fit score, plus a tailored resume and cover letter for each one.'}</p>
+        ${state.jobs.length ? '' : '<button class="btn-primary" id="emptyProfileBtn2">Add your resume</button>'}
+      </div>`;
+    if(!state.jobs.length){
+      document.getElementById('emptyProfileBtn2').addEventListener('click', openProfileModal);
+    }
+    return;
+  }
+
+  main.innerHTML = `
+    <div class="job-header">
+      <div>
+        <h1>${esc(job.title)||'Untitled role'}</h1>
+        <div class="co">${esc(job.company)||'—'}${job.link ? ' · <a href="'+esc(job.link)+'" target="_blank" style="color:var(--slate)">posting ↗</a>' : ''}</div>
+      </div>
+      <select class="status-select" id="statusSelect">
+        <option value="saved">Saved</option>
+        <option value="applied">Applied</option>
+        <option value="interview">Interview</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
+    <div class="tabs">
+      <div class="tab" data-tab="overview">Fit &amp; JD</div>
+      <div class="tab" data-tab="resume">Tailored Resume</div>
+      <div class="tab" data-tab="cover">Cover Letter</div>
+    </div>
+    <div class="panel" data-panel="overview">
+      <div id="matchArea"></div>
+      <label class="field-label">Job description</label>
+      <div class="output-box" style="max-height:280px;overflow-y:auto;">${esc(job.jd) || '—'}</div>
+    </div>
+    <div class="panel" data-panel="resume">
+      <button class="btn-primary" id="genResumeBtn">${job.tailoredResume ? 'Regenerate tailored resume' : 'Generate tailored resume'}</button>
+      <div style="margin-top:16px;" id="resumeArea"></div>
+    </div>
+    <div class="panel" data-panel="cover">
+      <button class="btn-primary" id="genCoverBtn">${job.coverLetter ? 'Regenerate cover letter' : 'Generate cover letter'}</button>
+      <div style="margin-top:16px;" id="coverArea"></div>
+    </div>
+  `;
+
+  document.getElementById('statusSelect').value = job.status;
+  document.getElementById('statusSelect').addEventListener('change', async (e)=>{
+    job.status = e.target.value;
+    await saveJobs();
+    renderJobList();
+  });
+
+  main.querySelectorAll('.tab').forEach(t=>{
+    if(t.getAttribute('data-tab') === state.activeTab) t.classList.add('active');
+    t.addEventListener('click', ()=>{
+      state.activeTab = t.getAttribute('data-tab');
+      renderMain();
+    });
+  });
+  main.querySelectorAll('.panel').forEach(p=>{
+    if(p.getAttribute('data-panel') === state.activeTab) p.classList.add('active');
+  });
+
+  renderMatchArea(job);
+  renderResumeArea(job);
+  renderCoverArea(job);
+
+  document.getElementById('genResumeBtn').addEventListener('click', ()=>generateResume(job));
+  document.getElementById('genCoverBtn').addEventListener('click', ()=>generateCover(job));
+}
+
+function renderMatchArea(job){
+  const el = document.getElementById('matchArea');
+  if(!el) return;
+  if(!state.profile){
+    el.innerHTML = `<div class="output-box" style="margin-bottom:20px;">Add your resume first to see a fit score for this role. <button class="link-btn" id="goProfileFromMatch">Add resume</button></div>`;
+    const btn = document.getElementById('goProfileFromMatch');
+    if(btn) btn.addEventListener('click', openProfileModal);
+    return;
+  }
+  if(job.match){
+    el.innerHTML = `
+      <div class="match-dial">
+        <div>
+          <div class="dial-num">${job.match.score}%</div>
+          <div class="dial-label">Fit score</div>
+        </div>
+        <div class="match-cols" style="flex:1;">
+          <div class="match-col strengths">
+            <h4>Where you match</h4>
+            <ul>${(job.match.strengths||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+          </div>
+          <div class="match-col gaps">
+            <h4>Gaps to address</h4>
+            <ul>${(job.match.gaps||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+          </div>
+        </div>
+      </div>
+      <button class="btn-secondary" id="rescoreBtn" style="margin-bottom:20px;">Recalculate fit score</button>
+    `;
+    document.getElementById('rescoreBtn').addEventListener('click', ()=>scoreMatch(job));
+  } else {
+    el.innerHTML = `<button class="btn-primary" style="margin-bottom:20px;" id="scoreBtn">Score fit against your resume</button>`;
+    document.getElementById('scoreBtn').addEventListener('click', ()=>scoreMatch(job));
+  }
+}
+
+function renderResumeArea(job){
+  const el = document.getElementById('resumeArea');
+  if(!el) return;
+  if(job.tailoredResume){
+    el.innerHTML = `
+      <div class="output-box">${esc(job.tailoredResume)}</div>
+      <div class="output-actions">
+        <button class="btn-secondary" id="copyResumeBtn">Copy to clipboard</button>
+      </div>
+    `;
+    document.getElementById('copyResumeBtn').addEventListener('click', ()=>{
+      navigator.clipboard.writeText(job.tailoredResume);
+      showToast('Copied tailored resume');
+    });
+  } else {
+    el.innerHTML = `<div class="output-box" style="color:var(--slate);">Not generated yet. This will rewrite your summary and reorder/reframe your bullet points to match what this role is looking for.</div>`;
+  }
+}
+
+function renderCoverArea(job){
+  const el = document.getElementById('coverArea');
+  if(!el) return;
+  if(job.coverLetter){
+    el.innerHTML = `
+      <div class="output-box">${esc(job.coverLetter)}</div>
+      <div class="output-actions">
+        <button class="btn-secondary" id="copyCoverBtn">Copy to clipboard</button>
+      </div>
+    `;
+    document.getElementById('copyCoverBtn').addEventListener('click', ()=>{
+      navigator.clipboard.writeText(job.coverLetter);
+      showToast('Copied cover letter');
+    });
+  } else {
+    el.innerHTML = `<div class="output-box" style="color:var(--slate);">Not generated yet.</div>`;
+  }
+}
+
+// ---------- AI actions ----------
+async function scoreMatch(job){
+  if(!state.profile){ showToast('Add your resume first'); return; }
+  const el = document.getElementById('matchArea');
+  el.innerHTML = `<div class="output-box" style="margin-bottom:20px;"><span class="spinner" style="border-color:var(--ink);border-top-color:transparent;"></span>Scoring fit against the job description…</div>`;
+  const prompt = `You are helping a job seeker evaluate fit for a role. Respond with ONLY valid JSON, no markdown fences, no preamble, in this exact shape:
+{"score": <integer 0-100>, "strengths": ["...", "...", "..."], "gaps": ["...", "...", "..."]}
+
+RESUME:
+${state.profile}
+
+JOB DESCRIPTION:
+${job.jd}
+
+Give 3-5 strengths (specific overlaps between resume and JD) and 2-4 gaps (things the JD wants that the resume doesn't clearly show). Be honest and specific, not generic.`;
+  try{
+    const raw = await callClaude(prompt, 1000);
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    job.match = parsed;
+    await saveJobs();
+    renderMatchArea(job);
+  }catch(e){
+    el.innerHTML = `<div class="output-box" style="margin-bottom:20px;color:var(--rust);">Couldn't score this one — try again.</div><button class="btn-primary" id="scoreBtn2">Retry</button>`;
+    document.getElementById('scoreBtn2').addEventListener('click', ()=>scoreMatch(job));
+  }
+}
+
+async function generateResume(job){
+  if(!state.profile){ showToast('Add your resume first'); return; }
+  const el = document.getElementById('resumeArea');
+  el.innerHTML = `<div class="output-box"><span class="spinner" style="border-color:var(--ink);border-top-color:transparent;"></span>Tailoring your resume to this role…</div>`;
+  const prompt = `You are a career coach tailoring a resume for a specific job. Rewrite the professional summary and rework the key bullet points from the resume below so they speak directly to this job description — reorder to lead with the most relevant experience, mirror the JD's language and priorities where honest, and cut or shrink anything irrelevant. Do not invent experience that isn't in the original resume. Output plain text, formatted as a ready-to-use resume section (summary + bullet points), no markdown symbols, no preamble or explanation.
+
+ORIGINAL RESUME:
+${state.profile}
+
+JOB DESCRIPTION:
+${job.jd}
+${job.title ? 'ROLE TITLE: ' + job.title : ''}
+${job.company ? 'COMPANY: ' + job.company : ''}`;
+  try{
+    const text = await callClaude(prompt, 1000);
+    job.tailoredResume = text.trim();
+    await saveJobs();
+    renderResumeArea(job);
+  }catch(e){
+    el.innerHTML = `<div class="output-box" style="color:var(--rust);">Couldn't generate this one — try again.</div>`;
+  }
+}
+
+async function generateCover(job){
+  if(!state.profile){ showToast('Add your resume first'); return; }
+  const el = document.getElementById('coverArea');
+  el.innerHTML = `<div class="output-box"><span class="spinner" style="border-color:var(--ink);border-top-color:transparent;"></span>Drafting your cover letter…</div>`;
+  const prompt = `Write a cover letter for this job application. Ground it in the actual experience in the resume below — do not invent achievements. Keep it to 3-4 short paragraphs, specific rather than generic, confident but not stiff, no cliché opening like "I am writing to express my interest." Output plain text only, ready to send, no markdown, no preamble.
+
+RESUME:
+${state.profile}
+
+JOB DESCRIPTION:
+${job.jd}
+ROLE TITLE: ${job.title || 'the role'}
+COMPANY: ${job.company || 'the company'}`;
+  try{
+    const text = await callClaude(prompt, 1000);
+    job.coverLetter = text.trim();
+    await saveJobs();
+    renderCoverArea(job);
+  }catch(e){
+    el.innerHTML = `<div class="output-box" style="color:var(--rust);">Couldn't generate this one — try again.</div>`;
+  }
+}
+
+// ---------- Modals ----------
+function openProfileModal(){
+  document.getElementById('profileInput').value = state.profile;
+  document.getElementById('profileModal').classList.add('show');
+}
+function closeProfileModal(){ document.getElementById('profileModal').classList.remove('show'); }
+
+function openJobModal(){
+  document.getElementById('jobTitleInput').value = '';
+  document.getElementById('jobCompanyInput').value = '';
+  document.getElementById('jobLinkInput').value = '';
+  document.getElementById('jobJdInput').value = '';
+  document.getElementById('jobModal').classList.add('show');
+}
+function closeJobModal(){ document.getElementById('jobModal').classList.remove('show'); }
+
+document.getElementById('editProfileBtn').addEventListener('click', openProfileModal);
+document.getElementById('emptyProfileBtn').addEventListener('click', openProfileModal);
+document.getElementById('cancelProfileBtn').addEventListener('click', closeProfileModal);
+document.getElementById('saveProfileBtn').addEventListener('click', async ()=>{
+  state.profile = document.getElementById('profileInput').value;
+  await saveProfile();
+  closeProfileModal();
+  renderAll();
+  showToast('Resume saved');
+});
+
+document.getElementById('addJobBtn').addEventListener('click', openJobModal);
+document.getElementById('cancelJobBtn').addEventListener('click', closeJobModal);
+document.getElementById('saveJobBtn').addEventListener('click', async ()=>{
+  const title = document.getElementById('jobTitleInput').value.trim();
+  const jd = document.getElementById('jobJdInput').value.trim();
+  if(!jd){ showToast('Paste the job description first'); return; }
+  const job = {
+    id: uid(),
+    title: title,
+    company: document.getElementById('jobCompanyInput').value.trim(),
+    link: document.getElementById('jobLinkInput').value.trim(),
+    jd: jd,
+    status: 'saved',
+    match: null,
+    tailoredResume: '',
+    coverLetter: '',
+    createdAt: Date.now()
+  };
+  state.jobs.push(job);
+  state.activeJobId = job.id;
+  state.activeTab = 'overview';
+  await saveJobs();
+  closeJobModal();
+  renderAll();
+  showToast('Role added');
+});
+
+loadState();
+</script>
+</body>
+</html>
